@@ -1,3 +1,4 @@
+using FluentValidation;
 using Core.Application.Common.Interfaces;
 using Core.Domain.Entities;
 
@@ -7,15 +8,19 @@ public class GetReconciliationHandler
 {
     private readonly IReconciliationRepository _repository;
 
-    public GetReconciliationHandler(IReconciliationRepository repository)
+    private readonly IValidator<GetReconciliationQuery> _validator;
+
+    public GetReconciliationHandler(IReconciliationRepository repository, IValidator<GetReconciliationQuery> validator)
     {
         _repository = repository;
+        _validator = validator;
     }
 
     public async Task<ReconciliationDto?> Handle(
         GetReconciliationQuery request,
         CancellationToken cancellationToken = default)
     {
+        await _validator.ValidateAndThrowAsync(request, cancellationToken);
         var reconciliation = await _repository.GetByIdAsync(request.Id, cancellationToken);
 
         if (reconciliation is null)

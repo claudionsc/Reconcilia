@@ -26,20 +26,48 @@ public sealed class ProcessReconciliationHandler(
             throw new InvalidOperationException("A conciliação deve estar pendente.");
         var input = await files.GetAsync(command.Id, cancellationToken)
             ?? throw new InvalidOperationException("Arquivos da conciliação não encontrados.");
-        var internalRecords = Read(input.InternalFile).Select((r, i) =>
-            new InternalRecord(TransactionIdentifier.Create(r.Id), Money.From(r.Amount), i + 1)).ToList();
-        var externalRecords = Read(input.ExternalFile).Select((r, i) =>
-            new ExternalRecord(TransactionIdentifier.Create(r.Id), Money.From(r.Amount), i + 1)).ToList();
+        var internalRows = Read(input.InternalFile);
+        var externalRows = Read(input.ExternalFile);
+        var invalid = new List<ReconciliationItem>();
+        var internalRecords = new List<InternalRecord>();
+        var externalRecords = new List<ExternalRecord>();
+        for (var i = 0; i < internalRows.Count; i++)
+        {
+            var row = internalRows[i];
+            var id = TransactionIdentifier.Create(row.Id);
+            if (TryAmount(row.Amount, out var amount))
+                internalRecords.Add(new InternalRecord(id, amount, i + 1));
+            else
+                invalid.Add(ReconciliationItem.CreateInvalid(id));
+        }
+        for (var i = 0; i < externalRows.Count; i++)
+        {
+            var row = externalRows[i];
+            var id = TransactionIdentifier.Create(row.Id);
+            if (TryAmount(row.Amount, out var amount))
+                externalRecords.Add(new ExternalRecord(id, amount, i + 1));
+            else
+                invalid.Add(ReconciliationItem.CreateInvalid(id));
+        }
         var items = matcher.Match(internalRecords, externalRecords);
         reconciliation.SetImportBatches(
-            Batch(input.InternalFile, ImportBatchType.Internal, internalRecords.Count),
-            Batch(input.ExternalFile, ImportBatchType.External, externalRecords.Count));
-        foreach (var item in items)
+            Batch(input.InternalFile, ImportBatchType.Internal, internalRows.Count),
+            Batch(input.ExternalFile, ImportBatchType.External, externalRows.Count));
+        foreach (var item in items.Concat(invalid))
             reconciliation.AddOrMergeItem(item);
         reconciliation.StartProcessing();
         reconciliation.Complete();
         repository.Update(reconciliation);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private static bool TryAmount(string value, out Money amount)
+    {
+        amount = Money.Zero;
+        if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) || parsed < 0)
+            return false;
+        amount = Money.From(parsed);
+        return true;
     }
 
     private static ImportBatch Batch(ReceivedFile file, ImportBatchType type, int count) =>
@@ -62,6 +90,6 @@ public sealed class ProcessReconciliationHandler(
     public sealed class CsvRow
     {
         public string Id { get; set; } = string.Empty;
-        public decimal Amount { get; set; }
+        public string Amount { get; set; } = string.Empty;
     }
 }

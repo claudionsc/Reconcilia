@@ -1,3 +1,4 @@
+using FluentValidation;
 using Core.Application.Common.Interfaces;
 using Core.Domain.Entities;
 
@@ -7,15 +8,19 @@ public class ListReconciliationsHandler
 {
     private readonly IReconciliationRepository _repository;
 
-    public ListReconciliationsHandler(IReconciliationRepository repository)
+    private readonly IValidator<ListReconciliationsQuery> _validator;
+
+    public ListReconciliationsHandler(IReconciliationRepository repository, IValidator<ListReconciliationsQuery> validator)
     {
         _repository = repository;
+        _validator = validator;
     }
 
     public async Task<PagedResult<ReconciliationSummaryDto>> Handle(
         ListReconciliationsQuery request,
         CancellationToken cancellationToken = default)
     {
+        await _validator.ValidateAndThrowAsync(request, cancellationToken);
         var all = await _repository.GetAllAsync(cancellationToken);
 
         var filtered = all.Where(r => 
