@@ -1,0 +1,21 @@
+{
+  "name": "reconcilia",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "concurrently --names \"BACK,FRONT\" --prefix-colors \"cyan,magenta\" --kill-others \"npm run start:back\" \"npm run start:front\"",
+    "start:back": "dotnet watch --project src/Core.API/Core.API.csproj",
+    "start:front": "npm run start --prefix front/Core.UI.Web",
+    "build": "dotnet build --configuration Release --no-restore",
+    "build:debug": "dotnet build --configuration Debug --no-restore -p:BuildSpaInDebug=true",
+    "test": "dotnet test --no-build",
+    "clean": "dotnet clean && npm run clean --prefix front/Core.UI.Web",
+    "prepare": "npm ci --prefix front/Core.UI.Web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
