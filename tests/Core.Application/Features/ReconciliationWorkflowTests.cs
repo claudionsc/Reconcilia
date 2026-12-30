@@ -50,8 +50,14 @@ public class ReconciliationWorkflowTests
         private (ReceivedFile InternalFile, ReceivedFile ExternalFile)? files;
         public Task<Reconciliation?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Record?.Id == id ? Record : null);
-        public Task<IReadOnlyList<Reconciliation>> GetAllAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Reconciliation>>(Record is null ? [] : [Record]);
+        public Task<(IReadOnlyList<Reconciliation> Items, int TotalCount)> GetPageAsync(
+            int page, int pageSize, ReconciliationStatus? status, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<Reconciliation> items = Record is not null && (status is null || Record.Status == status)
+                ? [Record] : [];
+            return Task.FromResult((items.Skip((page - 1) * pageSize).Take(pageSize).ToArray()
+                as IReadOnlyList<Reconciliation>, items.Count))!;
+        }
         public Task AddAsync(Reconciliation reconciliation, CancellationToken cancellationToken = default)
         {
             Record = reconciliation;

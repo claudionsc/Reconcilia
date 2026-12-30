@@ -21,19 +21,9 @@ public class ListReconciliationsHandler
         CancellationToken cancellationToken = default)
     {
         await _validator.ValidateAndThrowAsync(request, cancellationToken);
-        var all = await _repository.GetAllAsync(cancellationToken);
-
-        var filtered = all.Where(r =>
-            request.Status is null || r.Status == request.Status)
-            .OrderByDescending(r => r.CreatedAt)
-            .ToList();
-
-        var totalCount = filtered.Count;
-        var items = filtered
-            .Skip((request.Page - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(MapToSummary)
-            .ToList();
+        var (reconciliations, totalCount) = await _repository.GetPageAsync(
+            request.Page, request.PageSize, request.Status, cancellationToken);
+        var items = reconciliations.Select(MapToSummary).ToList();
 
         return new PagedResult<ReconciliationSummaryDto>(
             items,
