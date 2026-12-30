@@ -6,5 +6,7 @@ export default defineConfig({
     include: ['src/**/*.spec.ts'],
     globals: true,
     setupFiles: ['src/test-setup.ts'],
+    // Suppress Vite config warning
+    configLoader: 'normal',
   },
 });
