@@ -19,7 +19,8 @@
   </ItemGroup>
 
   <!-- Build Angular app antes do build do projeto .NET -->
-  <Target Name="BuildSpa" BeforeTargets="Build" Condition=" '$(Configuration)' == 'Release' Or '$(BuildingInsideDocker)' == 'true' ">
+  <!-- No CI (GitHub Actions), o pipeline já faz npm ci + npm run build separadamente -->
+  <Target Name="BuildSpa" BeforeTargets="Build" Condition=" ('$(Configuration)' == 'Release' Or '$(BuildingInsideDocker)' == 'true') And '$(GITHUB_ACTIONS)' != 'true' ">
     <Message Importance="high" Text="Building Angular application..." />
     <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" Condition="!Exists('$(SpaRoot)node_modules')" />
     <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
@@ -29,8 +30,9 @@
     <Copy SourceFiles="@(SpaFiles)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
 
-  <!-- ambém builda no modo Debug para desenvolvimento local (opcional) -->
-  <Target Name="BuildSpaDebug" BeforeTargets="Build" Condition=" '$(Configuration)' == 'Debug' And '$(BuildSpaInDebug)' == 'true' ">
+  <!-- Também builda no modo Debug para desenvolvimento local (opcional) -->
+  <!-- No CI (GitHub Actions), o pipeline já faz npm ci + npm run build separadamente -->
+  <Target Name="BuildSpaDebug" BeforeTargets="Build" Condition=" '$(Configuration)' == 'Debug' And '$(BuildSpaInDebug)' == 'true' And '$(GITHUB_ACTIONS)' != 'true' ">
     <Message Importance="high" Text="Building Angular application (Debug)..." />
     <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" Condition="!Exists('$(SpaRoot)node_modules')" />
     <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build -- --configuration development" />
