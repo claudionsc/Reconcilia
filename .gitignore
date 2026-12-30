@@ -29,5 +29,3 @@ docker-compose.override.yml
 # NuGet
 *.nupkg
 *.snupkg
-
-/node_modules
