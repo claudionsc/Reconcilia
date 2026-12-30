@@ -1,0 +1,31 @@
+# Build artifacts
+bin/
+obj/
+wwwroot/
+
+# Angular build output
+front/Core.UI.Web/node_modules/
+front/Core.UI.Web/dist/
+
+# IDE
+.vs/
+.vscode/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Docker
+docker-compose.override.yml
+
+# Environment
+*.local
+.env
+.env.*
+
+# NuGet
+*.nupkg
+*.snupkg

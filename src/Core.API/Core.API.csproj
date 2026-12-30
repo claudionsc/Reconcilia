@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Angular build output directory -->
+    <SpaRoot>..\..\front\Core.UI.Web\</SpaRoot>
+    <SpaDistDir>$(SpaRoot)dist\Core.UI.Web\browser\</SpaDistDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,6 +16,39 @@
   <ItemGroup>
     <ProjectReference Include="..\Core.Application\Core.Application.csproj" />
     <ProjectReference Include="..\Core.Infra\Core.Infra.csproj" />
+  </ItemGroup>
+
+  <!-- Build Angular app antes do build do projeto .NET -->
+  <Target Name="BuildSpa" BeforeTargets="Build" Condition=" '$(Configuration)' == 'Release' Or '$(BuildingInsideDocker)' == 'true' ">
+    <Message Importance="high" Text="Building Angular application..." />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" Condition="!Exists('$(SpaRoot)node_modules')" />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
+    <ItemGroup>
+      <SpaFiles Include="$(SpaDistDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SpaFiles)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- ambém builda no modo Debug para desenvolvimento local (opcional) -->
+  <Target Name="BuildSpaDebug" BeforeTargets="Build" Condition=" '$(Configuration)' == 'Debug' And '$(BuildSpaInDebug)' == 'true' ">
+    <Message Importance="high" Text="Building Angular application (Debug)..." />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" Condition="!Exists('$(SpaRoot)node_modules')" />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build -- --configuration development" />
+    <ItemGroup>
+      <SpaFiles Include="$(SpaDistDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SpaFiles)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Limpa wwwroot quando o projeto for limpo -->
+  <Target Name="CleanSpa" AfterTargets="Clean">
+    <RemoveDir Directories="$(MSBuildProjectDirectory)\wwwroot" Condition="Exists('$(MSBuildProjectDirectory)\wwwroot')" />
+  </Target>
+
+  <!-- Public arquivos no wwwroot -->
+  <ItemGroup>
+    <Content Remove="wwwroot\**" />
+    <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" Exclude="wwwroot\**\*.map" />
   </ItemGroup>
 
 </Project>
