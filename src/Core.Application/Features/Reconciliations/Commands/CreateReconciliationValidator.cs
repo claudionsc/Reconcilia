@@ -2,39 +2,28 @@ using FluentValidation;
 
 namespace Core.Application.Features.Reconciliations.Commands;
 
-public class CreateReconciliationValidator : AbstractValidator<CreateReconciliationCommand>
+public sealed class CreateReconciliationValidator : AbstractValidator<CreateReconciliationCommand>
 {
-    private static readonly string[] PermittedExtensions = [".csv", ".txt"];
-
     public CreateReconciliationValidator()
     {
-        RuleFor(x => x.InternalFileName)
-            .NotEmpty().WithMessage("Nome do arquivo interno é obrigatório.")
-            .Must(HaveValidExtension).WithMessage("Arquivo interno deve ser .csv ou .txt");
-
-        RuleFor(x => x.InternalFileContent)
-            .NotEmpty().WithMessage("Conteúdo do arquivo interno é obrigatório.")
-            .Must(x => x.Length > 0).WithMessage("Arquivo interno não pode ser vazio.")
-            .Must(x => x.Length <= 10_000_000).WithMessage("Arquivo interno deve ter no máximo 10MB.");
-
-        RuleFor(x => x.ExternalFileName)
-            .NotEmpty().WithMessage("Nome do arquivo externo é obrigatório.")
-            .Must(HaveValidExtension).WithMessage("Arquivo externo deve ser .csv ou .txt");
-
-        RuleFor(x => x.ExternalFileContent)
-            .NotEmpty().WithMessage("Conteúdo do arquivo externo é obrigatório.")
-            .Must(x => x.Length > 0).WithMessage("Arquivo externo não pode ser vazio.")
-            .Must(x => x.Length <= 10_000_000).WithMessage("Arquivo externo deve ter no máximo 10MB.");
-
-        RuleFor(x => x)
-            .Must(x => !string.Equals(x.InternalFileName, x.ExternalFileName, StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Arquivos interno e externo devem ter nomes diferentes.")
-            .OverridePropertyName("FileNames");
+        RuleFor(x => x.InternalFile).NotNull().SetValidator(new ReceivedFileValidator());
+        RuleFor(x => x.ExternalFile).NotNull().SetValidator(new ReceivedFileValidator());
+        RuleFor(x => x).Must(x => !string.Equals(x.InternalFile?.FileName,
+            x.ExternalFile?.FileName, StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Os arquivos devem ter nomes diferentes.");
     }
+}
 
-    private static bool HaveValidExtension(string fileName)
+public sealed class ReceivedFileValidator : AbstractValidator<ReceivedFile>
+{
+    public ReceivedFileValidator()
     {
-        var ext = Path.GetExtension(fileName);
-        return PermittedExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase);
+        RuleFor(x => x.FileName).NotEmpty()
+            .Must(name => !string.IsNullOrWhiteSpace(name) &&
+                new[] { ".csv", ".txt" }.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase))
+            .WithMessage("O arquivo deve ser CSV ou TXT.");
+        RuleFor(x => x.Content).NotEmpty()
+            .Must(bytes => bytes is not null && bytes.Length <= 10_000_000)
+            .WithMessage("O arquivo deve ter no máximo 10 MB.");
     }
 }

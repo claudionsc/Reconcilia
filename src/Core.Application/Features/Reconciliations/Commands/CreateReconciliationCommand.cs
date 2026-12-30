@@ -1,12 +1,5 @@
-using MediatR;
-using Core.Domain.Entities;
-using Core.Domain.ValueObjects;
-
 namespace Core.Application.Features.Reconciliations.Commands;
 
-public record CreateReconciliationCommand(
-    string InternalFileName,
-    byte[] InternalFileContent,
-    string ExternalFileName,
-    byte[] ExternalFileContent
-) : IRequest<Guid>;
+public sealed record ReceivedFile(string FileName, byte[] Content);
+
+public sealed record CreateReconciliationCommand(ReceivedFile InternalFile, ReceivedFile ExternalFile);

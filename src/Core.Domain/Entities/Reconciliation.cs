@@ -69,6 +69,54 @@ public class Reconciliation
         item.SetReconciliationId(Id);
     }
 
+    // O agregado mantém um resultado por identificador. Resultados repetidos
+
+    // são consolidados para preservar os totais de cada lado.
+
+    public void AddOrMergeItem(ReconciliationItem item)
+
+    {
+
+        if (Status != ReconciliationStatus.Pending)
+
+            throw new InvalidOperationException("A reconciliação deve estar pendente.");
+
+
+
+        if (!_items.TryGetValue(item.TransactionIdentifier, out var existing))
+
+        {
+
+            AddItem(item);
+
+            return;
+
+        }
+
+
+
+        var merged = ReconciliationItem.CreateDuplicate(
+
+            item.TransactionIdentifier,
+
+            SumAmounts(existing.InternalAmount, item.InternalAmount),
+
+            SumAmounts(existing.ExternalAmount, item.ExternalAmount));
+
+        merged.SetReconciliationId(Id);
+
+        _items[item.TransactionIdentifier] = merged;
+
+    }
+
+
+
+    private static decimal? SumAmounts(decimal? left, decimal? right) =>
+
+        left.HasValue || right.HasValue ? (left ?? 0m) + (right ?? 0m) : null;
+
+
+
     public void StartProcessing()
     {
         if (Status != ReconciliationStatus.Pending)
