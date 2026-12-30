@@ -5,8 +5,7 @@ namespace Core.Domain.Entities;
 
 public class Reconciliation
 {
-    private readonly Dictionary<TransactionIdentifier, ReconciliationItem> _items =
-        new Dictionary<TransactionIdentifier, ReconciliationItem>();
+    private readonly List<ReconciliationItem> _items = [];
 
     public Reconciliation() { }
 
@@ -27,7 +26,7 @@ public class Reconciliation
 
     public ImportBatch? ExternalBatch { get; private set; }
 
-    public IReadOnlyDictionary<TransactionIdentifier, ReconciliationItem> Items => _items;
+    public IReadOnlyDictionary<TransactionIdentifier, ReconciliationItem> Items => _items.ToDictionary(item => item.TransactionIdentifier);
 
     public void SetImportBatches(ImportBatch internalBatch, ImportBatch externalBatch)
     {
@@ -61,11 +60,12 @@ public class Reconciliation
             throw new InvalidOperationException(
                 "Itens não podem ser adicionados a uma reconciliação não pendente."
             );
-        if (!_items.TryAdd(item.TransactionIdentifier, item))
+        if (_items.Any(existing => existing.TransactionIdentifier == item.TransactionIdentifier))
             throw new ArgumentException(
                 $"Transação '{item.TransactionIdentifier.Value}' já existe nesta reconciliação."
             );
 
+        _items.Add(item);
         item.SetReconciliationId(Id);
     }
 
@@ -83,7 +83,8 @@ public class Reconciliation
 
 
 
-        if (!_items.TryGetValue(item.TransactionIdentifier, out var existing))
+        var existing = _items.Find(candidate => candidate.TransactionIdentifier == item.TransactionIdentifier);
+        if (existing is null)
 
         {
 
@@ -105,7 +106,7 @@ public class Reconciliation
 
         merged.SetReconciliationId(Id);
 
-        _items[item.TransactionIdentifier] = merged;
+        _items[_items.IndexOf(existing)] = merged;
 
     }
 
