@@ -1,11 +1,10 @@
-using MediatR;
 
 namespace Core.Application.Features.Reconciliations.Queries;
 
 public record ListReconciliationsQuery(
     int Page = 1,
     int PageSize = 20,
-    Core.Domain.Enums.ReconciliationStatus? Status = null) : IRequest<PagedResult<ReconciliationSummaryDto>>;
+    Core.Domain.Enums.ReconciliationStatus? Status = null);
 
 public record ReconciliationSummaryDto(
     Guid Id,
@@ -21,7 +20,7 @@ public record PagedResult<T>(
     int Page,
     int PageSize)
 {
-    public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
+    public int TotalPages => PageSize > 0 ? (int)Math.Ceiling((decimal)TotalCount / PageSize) : 0;
     public bool HasPrevious => Page > 1;
     public bool HasNext => Page < TotalPages;
 };

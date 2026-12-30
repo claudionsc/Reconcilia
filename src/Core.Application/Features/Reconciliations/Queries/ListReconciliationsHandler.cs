@@ -1,11 +1,9 @@
-using MediatR;
 using Core.Application.Common.Interfaces;
-using Core.Application.Features.Reconciliations.Queries;
 using Core.Domain.Entities;
 
 namespace Core.Application.Features.Reconciliations.Queries;
 
-public class ListReconciliationsHandler : IRequestHandler<ListReconciliationsQuery, PagedResult<ReconciliationSummaryDto>>
+public class ListReconciliationsHandler
 {
     private readonly IReconciliationRepository _repository;
 
@@ -16,7 +14,7 @@ public class ListReconciliationsHandler : IRequestHandler<ListReconciliationsQue
 
     public async Task<PagedResult<ReconciliationSummaryDto>> Handle(
         ListReconciliationsQuery request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var all = await _repository.GetAllAsync(cancellationToken);
 

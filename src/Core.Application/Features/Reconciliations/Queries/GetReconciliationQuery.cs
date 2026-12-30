@@ -1,9 +1,8 @@
-using MediatR;
 using Core.Domain.Entities;
 
 namespace Core.Application.Features.Reconciliations.Queries;
 
-public record GetReconciliationQuery(Guid Id) : IRequest<ReconciliationDto?>;
+public record GetReconciliationQuery(Guid Id);
 
 public record ReconciliationDto(
     Guid Id,

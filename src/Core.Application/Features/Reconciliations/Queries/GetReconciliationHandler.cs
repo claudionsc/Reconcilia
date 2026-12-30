@@ -1,11 +1,9 @@
-using MediatR;
 using Core.Application.Common.Interfaces;
-using Core.Application.Features.Reconciliations.Queries;
 using Core.Domain.Entities;
 
 namespace Core.Application.Features.Reconciliations.Queries;
 
-public class GetReconciliationHandler : IRequestHandler<GetReconciliationQuery, ReconciliationDto?>
+public class GetReconciliationHandler
 {
     private readonly IReconciliationRepository _repository;
 
@@ -16,7 +14,7 @@ public class GetReconciliationHandler : IRequestHandler<GetReconciliationQuery, 
 
     public async Task<ReconciliationDto?> Handle(
         GetReconciliationQuery request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var reconciliation = await _repository.GetByIdAsync(request.Id, cancellationToken);
 
