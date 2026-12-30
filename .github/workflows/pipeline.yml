@@ -1,0 +1,82 @@
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '20.x'
+
+jobs:
+  ci:
+    name: Continuous Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore .NET
+        run: dotnet restore
+
+      - name: Build .NET (Release)
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Check format
+        run: dotnet format --verify-no-changes --verbosity diagnostic
+
+      - name: Test .NET
+        run: dotnet test --configuration Release --no-build --verbosity normal
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: front/Core.UI.Web/package-lock.json
+
+      - name: Install Angular deps
+        run: npm ci --prefix front/Core.UI.Web
+
+      - name: Lint Angular
+        run: npm run lint --prefix front/Core.UI.Web --if-present
+
+      - name: Build Angular (Production)
+        run: npm run build --prefix front/Core.UI.Web
+
+      - name: Test Angular
+        run: npm test --prefix front/Core.UI.Web --if-present -- --watch=false --browsers=ChromeHeadless
+
+  cd:
+    name: Continuous Deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: ci
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
+
+    steps:
+      - name: Deploy (placeholder)
+        run: |
+          echo "Deploy to production..."
+          # Implementar: Docker build/push, deploy para Azure/AWS/K8s, health checks
