@@ -39,6 +39,12 @@ public class Reconciliation
         if (InternalBatch is not null || ExternalBatch is not null)
             throw new InvalidOperationException("Lotes de importação já foram atribuídos.");
 
+        if (internalBatch is null)
+            throw new ArgumentNullException(nameof(internalBatch), "Lote interno é obrigatório.");
+
+        if (externalBatch is null)
+            throw new ArgumentNullException(nameof(externalBatch), "Lote externo é obrigatório.");
+
         if (internalBatch.Type != ImportBatchType.Internal)
             throw new InvalidOperationException("O primeiro lote deve ser do tipo interno.");
 
@@ -60,14 +66,36 @@ public class Reconciliation
                 $"Transação '{item.TransactionIdentifier.Value}' já existe nesta reconciliação."
             );
 
-        // _items.TryAdd(item.TransactionIdentifier, item);
+        item.SetReconciliationId(Id);
+    }
+
+    public void StartProcessing()
+    {
+        if (Status != ReconciliationStatus.Pending)
+            throw new InvalidOperationException("Apenas reconciliações pendentes podem iniciar processamento.");
+
+        if (InternalBatch is null || ExternalBatch is null)
+            throw new InvalidOperationException("Ambos os lotes de importação são obrigatórios para iniciar processamento.");
+
+        Status = ReconciliationStatus.Processing;
     }
 
     public void Complete()
     {
-        if (InternalBatch is null || ExternalBatch is null)
-            throw new InvalidOperationException("Ambos os lotes de importação são obrigatórios.");
+        if (Status != ReconciliationStatus.Processing)
+            throw new InvalidOperationException("Apenas reconciliações em processamento podem ser concluídas.");
 
         Status = ReconciliationStatus.Completed;
+    }
+
+    public void Fail(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("Motivo da falha é obrigatório.", nameof(reason));
+
+        if (Status == ReconciliationStatus.Completed)
+            throw new InvalidOperationException("Reconciliação concluída não pode ser marcada como falha.");
+
+        Status = ReconciliationStatus.Failed;
     }
 }

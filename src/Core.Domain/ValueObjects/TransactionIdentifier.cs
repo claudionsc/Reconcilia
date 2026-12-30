@@ -13,4 +13,6 @@ public readonly record struct TransactionIdentifier
 
         return new TransactionIdentifier(value.Trim());
     }
+
+    public override string ToString() => Value;
 }
