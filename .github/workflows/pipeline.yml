@@ -74,7 +74,7 @@ jobs:
           cp -r front/Core.UI.Web/dist/Core.UI.Web/browser/* src/Core.API/wwwroot/
 
       - name: Test Angular
-        run: npm test --prefix front/Core.UI.Web --if-present -- --watch=false --browsers=ChromeHeadless
+        run: npm run test:ci --prefix front/Core.UI.Web --if-present
 
   cd:
     name: Continuous Deployment
