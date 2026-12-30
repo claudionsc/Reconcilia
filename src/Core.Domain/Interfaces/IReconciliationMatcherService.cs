@@ -1,12 +1,11 @@
-using System;
 using Core.Domain.Entities;
+using Core.Domain.Records;
 
 namespace Core.Domain.Interfaces;
 
 public interface IReconciliationMatcherService
 {
-public IReadOnlyCollection<ReconciliationItem> Match(
-        IEnumerable<string> internalRecords,
-        IEnumerable<string> externalRecords
-    );
+    IReadOnlyList<ReconciliationItem> Match(
+        IReadOnlyList<InternalRecord> internalRecords,
+        IReadOnlyList<ExternalRecord> externalRecords);
 }
