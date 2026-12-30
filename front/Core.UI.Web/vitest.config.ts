@@ -5,7 +5,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.spec.ts'],
     globals: true,
-    setupFiles: ['src/test-setup.ts'],
+    setupFiles: ['test/test-setup.ts'],
     // Suppress Vite config warning
     configLoader: 'normal',
   },
