@@ -23,7 +23,7 @@ public class ListReconciliationsHandler
         await _validator.ValidateAndThrowAsync(request, cancellationToken);
         var all = await _repository.GetAllAsync(cancellationToken);
 
-        var filtered = all.Where(r => 
+        var filtered = all.Where(r =>
             request.Status is null || r.Status == request.Status)
             .OrderByDescending(r => r.CreatedAt)
             .ToList();
